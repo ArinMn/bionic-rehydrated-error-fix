@@ -1,8 +1,22 @@
-# 📥 Install
+# Install
 
-[← Back to README](../README.md)
+> **Runbook card —** *Answers: how to set up and run the fix. Read this when you are about to run the fix.*
 
-Full setup for the Bionic / LM Studio Rehydrated error fix. No installation is required — the fix is a check script plus a rename. Nothing is installed on your PC.
+[← Back to README](../README.md) · [Architecture →](architecture.md)
+
+---
+
+## Jump to
+
+- [Not Bionic-only](#not-bionic-only)
+- [Requirements](#requirements)
+- [Setup](#setup)
+- [Use](#use)
+- [What the script checks](#what-the-script-checks)
+- [Manual commands (one file at a time)](#manual-commands-one-file-at-a-time)
+- [Restart rules](#restart-rules)
+- [Copy-paste rules that keep the commands intact](#copy-paste-rules-that-keep-the-commands-intact)
+- [Command-line use](#command-line-use)
 
 ---
 
@@ -18,6 +32,11 @@ The same corruption hits LM Studio itself, because Bionic runs inside LM Studio'
 - PowerShell 7 (`-AsByteStream` is PowerShell 7 syntax; `-Encoding Byte` is rejected in PowerShell 7)
 - Bionic and LM Studio fully closed before you touch any file
 
+> [!WARNING]
+> `check-nul.ps1` has **never been executed** — there is no PowerShell on the build VM. It needs one run from the repo copy on a Windows machine before announcing.
+
+---
+
 ## Setup
 
 1. Download this repo (Code → Download ZIP) or clone it:
@@ -28,6 +47,8 @@ git clone https://github.com/ArinMn/bionic-rehydrated-error-fix.git
 
 2. Copy `check-nul.ps1` somewhere convenient, for example your Desktop or `C:\Users\<you>\.lmstudio\`.
 3. Close Bionic and LM Studio completely. Check Task Manager — no `LM Studio.exe` process may be running. A running process can hold a lock or rewrite a file mid-check.
+
+---
 
 ## Use
 
@@ -47,6 +68,8 @@ Each corrupted file is renamed with a timestamped `.nul-corrupt-` suffix, for ex
 
 **Step 3 — Reopen Bionic or LM Studio.** It regenerates the renamed files fresh and the Rehydrated error is gone. No chat history, models, or settings are lost — those live elsewhere (conversations in `.lmstudio\conversations\`, settings in `settings.json`, models in `.lmstudio\models\`). Only window layout and open tabs reset.
 
+---
+
 ## What the script checks
 
 The script names the hidden folders explicitly — it does **not** rely on a recursive glob to find them:
@@ -60,9 +83,14 @@ The script names the hidden folders explicitly — it does **not** rely on a rec
 
 A file is flagged **CORRUPT** when it is empty (an empty file also breaks `JSON.parse`) or when it contains **any** NUL byte — not just 100% NUL. A file is **CLEAN** only when it has zero NUL bytes.
 
+---
+
 ## Manual commands (one file at a time)
 
-If you prefer to check by hand, count NUL bytes one file at a time. A plain JSON-validity check is a false positive — PowerShell `ConvertFrom-Json` reported NUL-filled files as "VALID" in the Bionic case. Only the byte count exposes the corruption.
+> [!CAUTION]
+> A plain JSON-validity check is a false positive — PowerShell `ConvertFrom-Json` reported NUL-filled files as "VALID" in the Bionic case. Only the byte count exposes the corruption.
+
+If you prefer to check by hand, count NUL bytes one file at a time.
 
 Count NUL bytes in one file:
 
@@ -82,11 +110,15 @@ Rename one confirmed corrupted file (do NOT delete):
 Rename-Item -Path (Join-Path (Join-Path (Join-Path $env:USERPROFILE ".lmstudio") ".internal") "model-index-cache.json") -NewName ("model-index-cache.json.nul-corrupt-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 ```
 
+---
+
 ## Restart rules
 
 - Close Bionic and LM Studio **fully** before checking or renaming. If either is running, close it first and re-run the check.
 - After renaming, reopen the app normally. No restart of Windows is needed.
 - If the Rehydrated error comes back after a later crash, run the check again — a new crash can zero-fill a new set of files.
+
+---
 
 ## Copy-paste rules that keep the commands intact
 
@@ -97,6 +129,8 @@ These rules come from the 2026-11-30 fix, where pasted commands were mangled in 
 - Do not use single-letter `$` variables (`$p`, `$b`, `$z`) or .NET type literals (`[IO.File]`, `ReadAllBytes`) — they convert to mathematical Unicode characters on paste.
 - Use PowerShell 7 syntax: `-AsByteStream` (not `-Encoding Byte`, which PowerShell 7 rejects).
 - Keep commands as short as possible; long one-liners with many variables are the ones that get mangled.
+
+---
 
 ## Command-line use
 
@@ -113,4 +147,4 @@ These rules come from the 2026-11-30 fix, where pasted commands were mangled in 
 
 ---
 
-[← Back to README](../README.md)
+[← Back to README](../README.md) · [Architecture →](architecture.md)
