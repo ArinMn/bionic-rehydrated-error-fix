@@ -1,8 +1,23 @@
-# 🛠️ Troubleshooting
+# Troubleshooting
 
-[← Back to README](../README.md)
+> **Runbook card —** *Answers: every common failure and its exact fix, plus what was ruled out. Read this when the fix did not work, or when a command came out mangled.*
 
-Every common failure and its exact fix.
+[← Back to README](../README.md) · [Measured Results ←](measured-results.md) · [Fix History →](fix-history.md)
+
+---
+
+## Jump to
+
+- [Setup summary](#setup-summary)
+- [The error is still there after renaming](#the-error-is-still-there-after-renaming)
+- [The check says a file is VALID but the app still fails](#the-check-says-a-file-is-valid-but-the-app-still-fails)
+- [The check found nothing but the error persists](#the-check-found-nothing-but-the-error-persists)
+- [The script says LM Studio is still running](#the-script-says-lm-studio-is-still-running)
+- [Pasted commands come out mangled](#pasted-commands-come-out-mangled)
+- [Failed approaches from the 2026-11-30 fix (for the record)](#failed-approaches-from-the-2026-11-30-fix-for-the-record)
+- [What was ruled out (not the cause)](#what-was-ruled-out-not-the-cause)
+- [Do not conflate: the watcher.node crash](#do-not-conflate-the-watcher-node-crash)
+- [The PC crash itself keeps happening](#the-pc-crash-itself-keeps-happening)
 
 ---
 
@@ -24,9 +39,12 @@ Full setup: [docs/install.md](install.md).
 - **Check for empty files.** An empty file also breaks `JSON.parse`. The script flags empty files as corrupt; a manual check that only counts NUL bytes in non-empty files misses them.
 - **Make sure the apps were fully closed.** If LM Studio was still running during the check, it can rewrite a file mid-check. Close it fully and re-run.
 
+---
+
 ## The check says a file is VALID but the app still fails
 
-PowerShell `ConvertFrom-Json` **falsely reports NUL-filled files as VALID**. Never use it as the check. The only reliable check is counting NUL bytes:
+> [!CAUTION]
+> PowerShell `ConvertFrom-Json` **falsely reports NUL-filled files as VALID**. Never use it as the check. The only reliable check is counting NUL bytes:
 
 ```powershell
 (Get-Content -Path <file> -AsByteStream | Where-Object { $_ -eq 0 }).Count
@@ -34,14 +52,20 @@ PowerShell `ConvertFrom-Json` **falsely reports NUL-filled files as VALID**. Nev
 
 If the count is greater than 0, the file is corrupt — rename it, whatever `ConvertFrom-Json` says.
 
+---
+
 ## The check found nothing but the error persists
 
 - The corrupted file may live outside the four folders the script checks. The known state locations are `.lmstudio\.internal\`, `.lmstudio\.internal\ui-state\`, `.lmstudio\conversations\`, `.lmstudio\apps\bionic\.internal\`, and the workspace `window-1.json` at `.lmstudio\workspace\window-1.json`. Check each by its explicit path.
 - The cause may not be NUL corruption this time. See "What was ruled out" below and the fix history — for example, a 2026-11-29 launch crash (`TypeError: Cannot read properties of null (reading 'get')`) was caused by `window-1.json` holding `"latestPath": "/developer/docs"`, not by NUL bytes, and was fixed by renaming `window-1.json`.
 
+---
+
 ## The script says LM Studio is still running
 
 Close Bionic and LM Studio, then check Task Manager for `LM Studio.exe`. Six `LM Studio.exe` processes can run (Bionic is a renderer inside LM Studio's Electron process, not a separate `bionic.exe`). End them all, then re-run the script.
+
+---
 
 ## Pasted commands come out mangled
 
@@ -50,11 +74,20 @@ Close Bionic and LM Studio, then check Task Manager for `LM Studio.exe`. Six `LM
 - Use PowerShell 7 syntax: `-AsByteStream` (not `-Encoding Byte`, which PowerShell 7 rejects).
 - If PowerShell shows a red `>>` continuation prompt, it is waiting for a closing quote or bracket because the command was pasted as multiple lines — press Ctrl+C, then paste it as a single line.
 
+---
+
 ## Failed approaches from the 2026-11-30 fix (for the record)
+
+<details>
+<summary><strong>Three approaches that failed when pasted — expand</strong></summary>
 
 - **Bulk check with a `Select-Object` calculated property** — listed all files but the `NulCount` column came back blank for every file; the expression did not evaluate. Single-file commands worked.
 - **Direct array comparison `(Get-Content ... -AsByteStream -eq 0).Count`** — PowerShell parsed `-eq` as a `Get-Content` parameter. Pipe to `Where-Object { $_ -eq 0 }` instead.
 - **`foreach` loop with custom variables (`$file`, `$bytes`, `$nul`)** — copy-paste from chat mangled the `$` variables. The working commands avoid custom variables entirely.
+
+</details>
+
+---
 
 ## What was ruled out (not the cause)
 
@@ -72,14 +105,19 @@ These were all checked during the 2026-11-28 session and are **not** the cause o
 | LM Studio version | 0.4.28+2 → 0.4.29, Bionic 1.2.2 → 1.2.3 | No fix — ruled out |
 | LM Studio running vs closed | Bionic tried both ways | Failed either way — ruled out |
 
+---
+
 ## Do not conflate: the watcher.node crash
 
 The watcher.node native crash is a **different** issue. WinDbg analysis of the crash dumps points to `watcher.node` at offset `0x18ec7`, C++ exception `e06d7363`, type `Napi::Error`, symbol `watcher+18ec7`, stack `KERNELBASE!RaiseException → watcher+0x18ec7 → Bionic!napi_create_double → watcher+0x6b54`. It is a downstream symptom of Bionic repeatedly failing to load the same conversation data at startup — not the root cause of the Rehydrated error, and not fixed by renaming NUL files. Keep the two issues separate.
 
+---
+
 ## The PC crash itself keeps happening
 
-Renaming files fixes the startup error; it does not fix the crash that zero-filled them. If the PC crash or login hang recurs, investigate the crash itself — event logs, crash dumps in `%LOCALAPPDATA%\CrashDumps` — not just the files. The underlying crash is itself unexplained.
+> [!WARNING]
+> Renaming files fixes the startup error; it does not fix the crash that zero-filled them. If the PC crash or login hang recurs, investigate the crash itself — event logs, crash dumps in `%LOCALAPPDATA%\CrashDumps` — not just the files. The underlying crash is itself unexplained.
 
 ---
 
-[← Back to README](../README.md)
+[← Back to README](../README.md) · [Measured Results ←](measured-results.md) · [Fix History →](fix-history.md)

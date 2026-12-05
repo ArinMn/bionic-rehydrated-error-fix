@@ -1,6 +1,19 @@
-# 📄 Example Output
+# Example Output
 
-[← Back to README](../README.md)
+> **Runbook card —** *Answers: what a real check looks like, file by file. Read this when you want to compare your own check output against a known-good run.*
+
+[← Back to README](../README.md) · [Architecture ←](architecture.md) · [Measured Results →](measured-results.md)
+
+---
+
+## Jump to
+
+- [The check, file by file](#the-check-file-by-file)
+- [What the script prints for the same incident](#what-the-script-prints-for-the-same-incident)
+- [Files renamed, in order](#files-renamed-in-order)
+- [After reopening](#after-reopening)
+
+---
 
 The full real check output from the 2026-11-30 incident. LM Studio showed the Rehydrated error after a couple of black screens caused by pushing the Qwen3.8-27B load settings too far (GPU offload / KV cache tuning). The black screens zero-filled four JSON state files in `.lmstudio\.internal\`.
 
@@ -26,6 +39,8 @@ Commands were run one file at a time, in order, with results:
 | `.lmstudio\.internal\download-jobs-info.json` | 16 | 0 | Clean — left untouched |
 | `.lmstudio\.internal\ui-state\window-1.json` | 4,727 | 4,727 | **100% NUL — renamed** |
 
+---
+
 ## What the script prints for the same incident
 
 ```text
@@ -39,6 +54,8 @@ CORRUPT  C:\Users\Arin-Mn\.lmstudio\.internal\ui-state\window-1.json bytes=4727 
 Found 4 corrupt file(s). Clean: 2. Re-run with -Rename to rename only the corrupt files (nothing is deleted).
 ```
 
+---
+
 ## Files renamed, in order
 
 1. `internal-engine-index.json` → `internal-engine-index.json.nul-corrupt-<timestamp>`
@@ -46,12 +63,15 @@ Found 4 corrupt file(s). Clean: 2. Re-run with -Rename to rename only the corrup
 3. `projects-registry.json` → `projects-registry.json.nul-corrupt-<timestamp>`
 4. `ui-state\window-1.json` → `window-1.json.nul-corrupt-<timestamp>`
 
+---
+
 ## After reopening
 
 LM Studio regenerated the four files fresh and the Rehydrated error was gone. No chat history, models, or settings were lost — those live elsewhere (conversations in `.lmstudio\conversations\`, settings in `settings.json`, models in `.lmstudio\models\`). Only window layout and open tabs reset (from `window-1.json`).
 
-**If a file has any NUL bytes at all, or is empty, rename it — do not load the app on top of it.**
+> [!CAUTION]
+> **If a file has any NUL bytes at all, or is empty, rename it — do not load the app on top of it.**
 
 ---
 
-[← Back to README](../README.md)
+[← Back to README](../README.md) · [Architecture ←](architecture.md) · [Measured Results →](measured-results.md)
